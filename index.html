@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MP3 Steganography Tool</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0f172a, #111827);
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .glow {
+      box-shadow: 0 0 25px rgba(59,130,246,0.3);
+    }
+
+    textarea::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    textarea::-webkit-scrollbar-thumb {
+      background: #3b82f6;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body class="text-white p-6">
+
+  <div class="max-w-7xl mx-auto">
+    
+    <div class="text-center mb-10">
+      <h1 class="text-5xl font-bold mb-4">
+        MP3 Steganography Tool
+      </h1>
+
+      <p class="text-gray-300 text-lg max-w-3xl mx-auto">
+        Giấu và trích xuất văn bản bí mật bên trong file MP3 trực tiếp trên trình duyệt.
+        Không cần server — toàn bộ xử lý chạy bằng JavaScript.
+      </p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-8">
+
+      <!-- HIDE SECTION -->
+      <div class="glass rounded-3xl p-6 glow">
+
+        <h2 class="text-3xl font-bold mb-6 text-blue-400">
+          🔒 Giấu tin vào MP3
+        </h2>
+
+        <div class="mb-5">
+          <label class="block mb-2 font-semibold">
+            Chọn file MP3
+          </label>
+
+          <input
+            type="file"
+            id="hideMp3"
+            accept=".mp3,audio/mpeg"
+            class="w-full bg-slate-800 rounded-xl p-3"
+          />
+        </div>
+
+        <div class="mb-5">
+          <label class="block mb-2 font-semibold">
+            Nội dung bí mật
+          </label>
+
+          <textarea
+            id="secretText"
+            rows="10"
+            placeholder="Nhập nội dung muốn giấu..."
+            class="w-full bg-slate-800 rounded-2xl p-4 outline-none focus:ring-2 focus:ring-blue-500"
+          ></textarea>
+        </div>
+
+        <button
+          id="hideBtn"
+          class="w-full bg-blue-600 hover:bg-blue-700 transition rounded-2xl py-4 font-bold text-lg"
+        >
+          Giấu tin & Tạo MP3 mới
+        </button>
+
+        <a
+          id="downloadLink"
+          class="hidden mt-5 block text-center bg-green-600 hover:bg-green-700 transition rounded-2xl py-4 font-bold"
+          download="secret-output.mp3"
+        >
+          ⬇ Tải file MP3 đã giấu tin
+        </a>
+
+        <div id="hideStatus" class="mt-4 text-sm text-gray-300"></div>
+
+      </div>
+
+      <!-- EXTRACT SECTION -->
+      <div class="glass rounded-3xl p-6 glow">
+
+        <h2 class="text-3xl font-bold mb-6 text-green-400">
+          🔍 Trích xuất tin
+        </h2>
+
+        <div class="mb-5">
+          <label class="block mb-2 font-semibold">
+            Chọn file MP3 đã giấu tin
+          </label>
+
+          <input
+            type="file"
+            id="extractMp3"
+            accept=".mp3,audio/mpeg"
+            class="w-full bg-slate-800 rounded-xl p-3"
+          />
+        </div>
+
+        <button
+          id="extractBtn"
+          class="w-full bg-green-600 hover:bg-green-700 transition rounded-2xl py-4 font-bold text-lg"
+        >
+          Trích xuất nội dung
+        </button>
+
+        <div class="mt-6">
+          <label class="block mb-2 font-semibold">
+            Nội dung tìm thấy
+          </label>
+
+          <textarea
+            id="extractedText"
+            rows="12"
+            readonly
+            class="w-full bg-slate-900 rounded-2xl p-4 text-green-300"
+          ></textarea>
+        </div>
+
+        <div id="extractStatus" class="mt-4 text-sm text-gray-300"></div>
+
+      </div>
+
+    </div>
+
+    <!-- INFO -->
+    <div class="glass rounded-3xl p-8 mt-10">
+      <h2 class="text-3xl font-bold mb-4 text-yellow-400">
+        ⚙ Cơ chế hoạt động
+      </h2>
+
+      <div class="space-y-4 text-gray-300 leading-relaxed">
+
+        <p>
+          Công cụ này sử dụng kỹ thuật <b>Append Steganography</b>.
+          Thay vì sửa dữ liệu âm thanh bên trong MP3,
+          nó chỉ nối thêm dữ liệu bí mật vào cuối file.
+        </p>
+
+        <p>
+          File MP3 vẫn phát bình thường vì trình phát nhạc thường bỏ qua
+          dữ liệu lạ nằm ở cuối file.
+        </p>
+
+        <p>
+          Văn bản bí mật sẽ được đặt giữa hai Marker:
+        </p>
+
+        <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm">
+          ###BEGIN_SECRET###<br>
+          Nội dung bí mật<br>
+          ###END_SECRET###
+        </div>
+
+        <p>
+          Khi trích xuất, chương trình sẽ quét dữ liệu nhị phân của file MP3
+          để tìm nội dung nằm giữa hai Marker này.
+        </p>
+
+        <p class="text-red-300">
+          Lưu ý: Đây là kỹ thuật "che giấu", KHÔNG phải mã hóa.
+          Nếu ai đó mở file bằng Hex Editor,
+          họ vẫn có thể thấy dữ liệu bí mật.
+        </p>
+
+      </div>
+    </div>
+
+  </div>
+
+<script>
+(() => {
+
+  const START_MARKER = "###BEGIN_SECRET###";
+  const END_MARKER = "###END_SECRET###";
+
+  const hideBtn = document.getElementById("hideBtn");
+  const extractBtn = document.getElementById("extractBtn");
+
+  const hideStatus = document.getElementById("hideStatus");
+  const extractStatus = document.getElementById("extractStatus");
+
+  // =========================
+  // HIDE SECRET
+  // =========================
+  hideBtn.addEventListener("click", async () => {
+
+    const fileInput = document.getElementById("hideMp3");
+    const secretText = document.getElementById("secretText").value;
+
+    const file = fileInput.files[0];
+
+    if (!file) {
+      hideStatus.innerHTML =
+        "<span class='text-red-400'>Vui lòng chọn file MP3.</span>";
+      return;
+    }
+
+    if (!secretText.trim()) {
+      hideStatus.innerHTML =
+        "<span class='text-red-400'>Vui lòng nhập nội dung bí mật.</span>";
+      return;
+    }
+
+    try {
+
+      hideStatus.innerHTML =
+        "<span class='text-blue-400'>Đang xử lý...</span>";
+
+      // Đọc file MP3
+      const mp3Buffer = await file.arrayBuffer();
+
+      // Encode secret text
+      const encoder = new TextEncoder();
+
+      const secretData =
+        START_MARKER +
+        secretText +
+        END_MARKER;
+
+      const secretBytes = encoder.encode(secretData);
+
+      // Tạo Uint8Array
+      const originalBytes = new Uint8Array(mp3Buffer);
+
+      // Ghép MP3 + Secret
+      const combined = new Uint8Array(
+        originalBytes.length + secretBytes.length
+      );
+
+      combined.set(originalBytes, 0);
+      combined.set(secretBytes, originalBytes.length);
+
+      // Tạo blob MP3 mới
+      const blob = new Blob([combined], {
+        type: "audio/mpeg"
+      });
+
+      // Tạo link download
+      const url = URL.createObjectURL(blob);
+
+      const downloadLink =
+        document.getElementById("downloadLink");
+
+      downloadLink.href = url;
+      downloadLink.classList.remove("hidden");
+
+      // Đổi tên file
+      const originalName =
+        file.name.replace(".mp3", "");
+
+      downloadLink.download =
+        originalName + "_secret.mp3";
+
+      hideStatus.innerHTML =
+        "<span class='text-green-400'>Đã giấu tin thành công.</span>";
+
+    } catch (err) {
+
+      console.error(err);
+
+      hideStatus.innerHTML =
+        "<span class='text-red-400'>Lỗi xử lý file.</span>";
+    }
+
+  });
+
+  // =========================
+  // EXTRACT SECRET
+  // =========================
+  extractBtn.addEventListener("click", async () => {
+
+    const fileInput =
+      document.getElementById("extractMp3");
+
+    const file = fileInput.files[0];
+
+    if (!file) {
+      extractStatus.innerHTML =
+        "<span class='text-red-400'>Vui lòng chọn file MP3.</span>";
+      return;
+    }
+
+    try {
+
+      extractStatus.innerHTML =
+        "<span class='text-blue-400'>Đang quét dữ liệu...</span>";
+
+      // Đọc file
+      const buffer = await file.arrayBuffer();
+
+      // Decode binary -> text
+      const decoder = new TextDecoder();
+
+      const textData =
+        decoder.decode(buffer);
+
+      // Tìm marker
+      const startIndex =
+        textData.indexOf(START_MARKER);
+
+      const endIndex =
+        textData.indexOf(END_MARKER);
+
+      if (
+        startIndex === -1 ||
+        endIndex === -1
+      ) {
+
+        document.getElementById(
+          "extractedText"
+        ).value = "";
+
+        extractStatus.innerHTML =
+          "<span class='text-yellow-400'>Không tìm thấy dữ liệu bí mật.</span>";
+
+        return;
+      }
+
+      // Lấy nội dung
+      const secret =
+        textData.substring(
+          startIndex + START_MARKER.length,
+          endIndex
+        );
+
+      document.getElementById(
+        "extractedText"
+      ).value = secret;
+
+      extractStatus.innerHTML =
+        "<span class='text-green-400'>Đã trích xuất thành công.</span>";
+
+    } catch (err) {
+
+      console.error(err);
+
+      extractStatus.innerHTML =
+        "<span class='text-red-400'>Không thể đọc file.</span>";
+    }
+
+  });
+
+})();
+</script>
+
+</body>
+</html>
